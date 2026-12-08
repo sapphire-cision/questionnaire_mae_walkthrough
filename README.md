@@ -154,11 +154,112 @@ For the two imputation tasks the model receives one visit at a time, the same in
 methods get. The "+ other visits" row shows the model when it may also read the participant's other
 visits, which no simple method here uses, so it is reported separately and is not a matched comparison.
 
-<!-- EVAL_TABLE -->
+Run at commit `631463b` (clean tree), seed 7: data generation and harmonization took 2.1 s, training
+the main run 70.3 s, and training the leave-one-study-out run 60.3 s, on a laptop CPU.
+
+#### Main run: held-out test participants
+
+##### random cells (20% hidden)
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.149 [0.143, 0.156] | 0.803 [0.765, 0.841] |  |
+| masked autoencoder + other visits | 0.143 [0.136, 0.149] | 0.824 [0.781, 0.851] | -0.006 [-0.010, -0.003] |
+| item mean | 0.263 [0.248, 0.278] | n/a (constant prediction) | 0.114 [0.096, 0.133] |
+| person mean | 0.205 [0.193, 0.217] | 0.652 [0.564, 0.719] | 0.056 [0.046, 0.068] |
+| ridge from observed items | 0.165 [0.159, 0.172] | 0.757 [0.704, 0.794] | 0.017 [0.011, 0.022] |
+| low-rank completion | 0.147 [0.141, 0.153] | 0.798 [0.761, 0.837] | -0.002 [-0.004, 0.001] |
+
+##### whole instrument hidden
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.171 [0.165, 0.179] | 0.774 [0.715, 0.795] |  |
+| masked autoencoder + other visits | 0.148 [0.142, 0.153] | 0.828 [0.787, 0.852] | -0.023 [-0.029, -0.018] |
+| item mean | 0.267 [0.255, 0.282] | n/a (constant prediction) | 0.096 [0.079, 0.114] |
+| person mean | 0.220 [0.206, 0.235] | 0.599 [0.471, 0.683] | 0.048 [0.036, 0.060] |
+| ridge from observed items | 0.222 [0.212, 0.233] | 0.673 [0.606, 0.701] | 0.051 [0.040, 0.063] |
+| low-rank completion | 0.175 [0.167, 0.184] | 0.739 [0.686, 0.781] | 0.004 [-0.000, 0.007] |
+
+##### forecast last visit, timed studies
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.155 [0.145, 0.165] | 0.805 [0.761, 0.856] |  |
+| last observation carried forward | 0.179 [0.164, 0.192] | 0.736 [0.646, 0.773] | 0.024 [0.016, 0.034] |
+| item mean | 0.277 [0.259, 0.293] | n/a (constant prediction) | 0.122 [0.099, 0.144] |
+
+##### forecast last visit, order-only studies (time null)
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.184 [0.169, 0.200] | 0.618 [0.481, 0.742] |  |
+| last observation carried forward | 0.200 [0.179, 0.220] | 0.556 [0.400, 0.676] | 0.016 [0.003, 0.029] |
+| item mean | 0.261 [0.240, 0.283] | n/a (constant prediction) | 0.077 [0.049, 0.105] |
+
+##### corruption probe (one instrument hidden)
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| embedding of corrupted visit (honest) | 0.180 [0.173, 0.188] | 0.731 [0.665, 0.774] |  |
+| raw items of corrupted visit | 0.185 [0.178, 0.192] | 0.670 [0.626, 0.742] | 0.005 [-0.002, 0.012] |
+| embedding of full visit (invalid: saw targets) | 0.137 [0.134, 0.141] | 0.847 [0.820, 0.869] | -0.043 [-0.050, -0.037] |
+
+##### latent factor recovery (linear probe, R^2)
+
+| features | mean R^2 | low_mood | worry | fatigue |
+|---|---|---|---|---|
+| masked autoencoder embedding | 0.806 [0.781, 0.824] | 0.862 | 0.832 | 0.724 |
+| raw items (mean-filled + indicators) | 0.779 [0.751, 0.802] | 0.828 | 0.794 | 0.715 |
+| instrument mean scores | 0.631 [0.583, 0.663] | 0.707 | 0.698 | 0.488 |
+| low-rank factors (rank 4) | 0.856 [0.834, 0.875] | 0.909 | 0.835 | 0.824 |
+
+#### Leave-one-study-out run: every participant of `study_e`, a study the model never trained on
+
+##### held-out study study_e: random cells (20% hidden)
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.157 [0.150, 0.163] | 0.769 [0.724, 0.809] |  |
+| masked autoencoder + other visits | 0.152 [0.146, 0.159] | 0.785 [0.732, 0.817] | -0.004 [-0.009, 0.000] |
+| item mean | 0.281 [0.270, 0.294] | n/a (constant prediction) | 0.125 [0.111, 0.140] |
+| person mean | 0.211 [0.201, 0.223] | 0.574 [0.510, 0.646] | 0.055 [0.046, 0.064] |
+| ridge from observed items | 0.167 [0.162, 0.173] | 0.721 [0.695, 0.779] | 0.010 [0.004, 0.016] |
+| low-rank completion | 0.143 [0.137, 0.150] | 0.815 [0.768, 0.839] | -0.014 [-0.019, -0.008] |
+
+##### held-out study study_e: whole instrument hidden
+
+| method | MAE (lower is better) | median item r | MAE minus first row |
+|---|---|---|---|
+| masked autoencoder | 0.185 [0.174, 0.198] | 0.762 [0.705, 0.782] |  |
+| masked autoencoder + other visits | 0.162 [0.156, 0.169] | 0.760 [0.721, 0.790] | -0.023 [-0.031, -0.015] |
+| item mean | 0.285 [0.275, 0.297] | n/a (constant prediction) | 0.099 [0.083, 0.118] |
+| person mean | 0.217 [0.206, 0.229] | 0.541 [0.491, 0.625] | 0.032 [0.022, 0.042] |
+| ridge from observed items | 0.222 [0.214, 0.231] | 0.688 [0.639, 0.717] | 0.037 [0.023, 0.051] |
+| low-rank completion | 0.155 [0.149, 0.161] | 0.773 [0.734, 0.810] | -0.030 [-0.041, -0.018] |
 
 ### Reading these results
 
-<!-- EVAL_READING -->
+* **Matched imputation.** On random cells the model and low-rank completion are tied (paired
+  difference -0.002, interval [-0.004, 0.001]), and both beat ridge, the person mean, and the item mean.
+  With a whole instrument hidden they are tied again (0.004, [-0.000, 0.007]); ridge does poorly there
+  because a fully missing instrument is a pattern it rarely saw in training.
+* **Other visits.** Letting the model read a participant's other visits lowers its error on both
+  imputation tasks. No simple method here uses that information, so this row shows what the
+  longitudinal input adds and is not a fair head-to-head.
+* **Forecast.** For timed studies the model beats last observation carried forward (0.024,
+  [0.016, 0.034]). For order-only studies, where time is null, the margin is smaller and less certain
+  (0.016, [0.003, 0.029]).
+* **Corruption probe.** Read from an embedding of the visit with one instrument removed, a ridge probe
+  does about as well as the same probe on raw items (0.005, [-0.002, 0.012]). The same probe on an
+  embedding of the full visit looks far better (-0.043), and that gain is leakage: the embedding saw
+  the cells it is scored on.
+* **Latent recovery.** Rank-4 low-rank factors recover the generator's latent factors best (mean
+  R^2 0.856 against 0.806 for the embedding). The generator is linear in its factors, so a linear
+  low-rank method is the natural fit here.
+* **Unseen study.** On `study_e`, low-rank completion beats the model on both tasks (-0.014 on random
+  cells, -0.030 with an instrument hidden). The simplest structure-aware baseline wins this transfer
+  check on this data.
 
 The default learning rate and epoch count were chosen among three settings by validation loss, on the
 validation split only.
