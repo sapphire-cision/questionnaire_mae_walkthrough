@@ -1,0 +1,38 @@
+# CPU-scale defaults: trains in well under two minutes on a laptop CPU.
+run_label: main
+seed: 7
+model:
+  width: 64
+  n_heads: 4
+  encoder_layers: 2
+  decoder_layers: 1
+  dropout: 0.1
+  value_encoding: ordinal   # feature flag: ordinal | linear
+  use_time_encoding: true   # feature flag: continuous days-from-baseline encoding
+  use_visit_order: true     # feature flag: visit index embedding
+  time_frequencies: 6
+  max_visits: 8
+masking:
+  random_rate: 0.4
+  instrument_prob: 0.3
+  future_prob: 0.25
+loss:
+  kind: ordinal             # feature flag: ordinal | mse
+train:
+  epochs: 40
+  batch_participants: 32
+  lr: 0.004
+  weight_decay: 0.01
+  clip_norm: 1.0
+  val_mask_seed: 101
+split:
+  train: 0.7
+  val: 0.15
+  test: 0.15
+  hold_out_study: null      # set to a study name for leave-one-study-out
+eval:
+  bootstrap: 300
+  random_hide_rate: 0.2
+  ridge_alpha: 3.0
+  low_rank: 4
+  eval_seed: 11
