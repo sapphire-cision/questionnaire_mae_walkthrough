@@ -1,8 +1,9 @@
 import torch
 
 from qmae.batching import collate
+from qmae.mae import QuestionnaireMAE
 from qmae.mask_policy import sample_hidden
-from qmae.settings import MaskSettings
+from qmae.settings import MaskSettings, ModelSettings
 from qmae.tokens import build_sequences
 
 
@@ -53,3 +54,26 @@ def test_future_policy_hides_every_visit_after_the_cut(small_data):
         cut = min(hidden_visits)
         assert cut >= 1
         assert (hidden[i] == (valid & (batch.visit[i] >= cut))).all()
+
+
+def test_hidden_values_never_reach_the_model(small_data):
+    torch.manual_seed(0)
+    registry = small_data["registry"]
+    model = QuestionnaireMAE(
+        [e.n_levels for e in registry.items],
+        len(registry.instruments()),
+        ModelSettings(width=16, n_heads=2, encoder_layers=1, dropout=0.0),
+    ).eval()
+    _, batch = _batch(small_data, 8)
+    hidden = sample_hidden(batch, MaskSettings(), torch.Generator().manual_seed(3))
+    with torch.no_grad():
+        score_a, enc_a = model(batch, hidden)
+        batch.value = torch.where(hidden, torch.rand_like(batch.value), batch.value)
+        batch.level = torch.where(hidden, torch.zeros_like(batch.level), batch.level)
+        score_b, enc_b = model(batch, hidden)
+        assert torch.allclose(score_a, score_b, atol=1e-6)
+        assert torch.allclose(enc_a, enc_b, atol=1e-6)
+        # and visible values do matter, so the test is not vacuous
+        batch.value = torch.where(~hidden & ~batch.pad, 1 - batch.value, batch.value)
+        score_c, _ = model(batch, hidden)
+        assert not torch.allclose(score_a, score_c, atol=1e-4)
