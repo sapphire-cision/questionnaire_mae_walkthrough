@@ -4,8 +4,12 @@ from qmae.partition import (
     SplitLeakError,
     assert_disjoint,
     assign_splits,
+    groups_of,
+    read_splits,
+    write_splits,
 )
 from qmae.settings import SplitSettings
+from qmae.trainer import prepare
 
 
 def _people(studies):
@@ -39,3 +43,15 @@ def test_hold_out_study_is_never_trained_on():
 def test_overlap_is_detected():
     with pytest.raises(SplitLeakError):
         assert_disjoint({"train": ["s:1", "s:2"], "test": ["s:2"]})
+
+
+def test_no_participant_appears_in_two_splits_of_prepared_data(small_data, tiny_config, tmp_path):
+    prepared = prepare(small_data["data"], tiny_config)
+    seen = {}
+    for split, seqs in prepared.sequences.items():
+        for s in seqs:
+            assert seen.setdefault(s.participant, split) == split
+    path = write_splits(prepared.assignment, tmp_path / "splits.json")
+    assert read_splits(path) == prepared.assignment
+    groups = groups_of(prepared.assignment)
+    assert not set(groups["train"]) & set(groups["test"])
