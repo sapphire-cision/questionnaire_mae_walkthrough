@@ -1,0 +1,17 @@
+# environments and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# generated artifacts: synthetic data, runs, and weights never enter git
+data/
+runs/
+demo_out/
+*.pt
+*.csv
+*.npz
