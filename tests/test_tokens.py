@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 
+from qmae.batching import collate
 from qmae.tokens import build_sequences, single_visit
 
 
@@ -30,6 +31,21 @@ def test_order_only_studies_have_nan_days_and_ordered_visits(small_data):
     assert c and all(np.isnan(s.days).all() for s in c)
     for s in c:
         assert list(np.unique(s.visit)) == list(range(s.n_visits))
+
+
+def test_padding_mask_and_time_known(small_data):
+    seqs = build_sequences(small_data["rows"], small_data["registry"])
+    timed = next(s for s in seqs if s.study == "study_a")
+    untimed = next(s for s in seqs if s.study == "study_c")
+    batch = collate([timed, untimed], max_visits=8)
+    length = max(len(timed), len(untimed))
+    assert batch.shape == (2, length)
+    for i, s in enumerate((timed, untimed)):
+        assert not batch.pad[i, : len(s)].any()
+        assert batch.pad[i, len(s) :].all()
+    assert batch.time_known[0, : len(timed)].all()
+    assert not batch.time_known[1].any()
+    assert not batch.time_known[batch.pad].any()
 
 
 def test_single_visit_reindexes_to_visit_zero(small_data):
