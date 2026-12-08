@@ -249,7 +249,10 @@ the main run 70.3 s, and training the leave-one-study-out run 60.3 s, on a lapto
   longitudinal input adds and is not a fair head-to-head.
 * **Forecast.** For timed studies the model beats last observation carried forward (0.024,
   [0.016, 0.034]). For order-only studies, where time is null, the margin is smaller and less certain
-  (0.016, [0.003, 0.029]).
+  (0.016, [0.003, 0.029]). The only baseline in this comparison is carry-forward, the generator's
+  factors drift smoothly, and each run uses one seed, so this result says nothing about real
+  questionnaire data. A time-series filter on scale totals would be the fair next baseline, and it is
+  not implemented here.
 * **Corruption probe.** Read from an embedding of the visit with one instrument removed, a ridge probe
   does about as well as the same probe on raw items (0.005, [-0.002, 0.012]). The same probe on an
   embedding of the full visit looks far better (-0.043), and that gain is leakage: the embedding saw
@@ -261,8 +264,10 @@ the main run 70.3 s, and training the leave-one-study-out run 60.3 s, on a lapto
   cells, -0.030 with an instrument hidden). The simplest structure-aware baseline wins this transfer
   check on this data.
 
-The default learning rate and epoch count were chosen among three settings by validation loss, on the
-validation split only.
+The default learning rate and epoch count were chosen among three settings by validation loss. Test
+metrics were also printed during that comparison, so the test numbers above are not from a split that
+was untouched until the end. The choice followed validation loss, but treat the test figures as
+lightly optimistic.
 
 ## What differs from the research system
 
