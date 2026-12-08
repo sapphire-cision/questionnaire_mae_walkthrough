@@ -157,3 +157,11 @@ def test_validate_canonical_rejects_out_of_range():
     }
     with pytest.raises(SchemaError, match="outside"):
         validate_canonical([row])
+
+
+def test_synthetic_harmonization_audit(small_data):
+    audit = json.loads((small_data["data"] / "audit.json").read_text())
+    assert audit["study_c"]["time_scheme"] == "order_only"
+    assert audit["study_a"]["time_scheme"] == "days"
+    assert audit["study_b"]["missing_code_cells"] > 0
+    assert all(r["value"] is None or r["value"] >= 0 for r in small_data["rows"])

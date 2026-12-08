@@ -56,3 +56,16 @@ def test_unknown_labels_fail_loudly():
         build_timeline(["followup"])
     with pytest.raises(TimeAxisError):
         build_timeline(["fortnight_2"])
+
+
+def test_harmonized_synthetic_time_axis(small_data):
+    times_by_study = {}
+    for r in small_data["rows"]:
+        times_by_study.setdefault(r["study"], set()).add(r["days_from_baseline"])
+    # invented order-only studies carry null time everywhere
+    assert times_by_study["study_c"] == {None}
+    assert times_by_study["study_e"] == {None}
+    # timed studies have a real spread of times, never one collapsed value
+    for study in ("study_a", "study_b", "study_d"):
+        assert None not in times_by_study[study]
+        assert len(times_by_study[study]) >= 3
